@@ -1,0 +1,76 @@
+import matplotlib.pyplot as plt import matplotlib.animation as animation
+import random
+
+WIDTH = 120 GROUND_Y = 0 GRAVITY = -0.6 JUMP_STRENGTH = 10 SPEED = 1.2
+
+fig, ax = plt.subplots() ax.set_xlim(0, WIDTH) ax.set_ylim(-5, 40)
+
+ax.plot([0, WIDTH], [GROUND_Y, GROUND_Y]) ax.plot([10, 30, 50], [0, 25,
+0]) ax.plot([60, 80, 100], [0, 30, 0])
+
+body, = ax.plot([], [], marker=‘o’) ski, = ax.plot([], []) ramp, =
+ax.plot([], [])
+
+score = 0 combo = 0 rotation = 0 y_velocity = 0 on_ground = True x_pos =
+20 y_pos = GROUND_Y ramp_x = WIDTH keys_pressed = set()
+
+def on_key_press(event): keys_pressed.add(event.key)
+
+def on_key_release(event): if event.key in keys_pressed:
+keys_pressed.remove(event.key)
+
+fig.canvas.mpl_connect(‘key_press_event’, on_key_press)
+fig.canvas.mpl_connect(‘key_release_event’, on_key_release)
+
+def init(): return body, ski, ramp
+
+def update(frame): global ramp_x, y_velocity, on_ground, y_pos global
+score, combo, rotation
+
+    ramp_x -= SPEED
+    if ramp_x < -15:
+        ramp_x = WIDTH + random.randint(20, 40)
+
+    ramp.set_data([ramp_x, ramp_x+6, ramp_x+12],
+                  [GROUND_Y, GROUND_Y+12, GROUND_Y])
+
+    if ' ' in keys_pressed and on_ground:
+        y_velocity = JUMP_STRENGTH
+        on_ground = False
+
+    if not on_ground:
+        y_velocity += GRAVITY
+        y_pos += y_velocity
+
+        if 'left' in keys_pressed:
+            rotation -= 15
+            combo += 1
+        if 'right' in keys_pressed:
+            rotation += 15
+            combo += 1
+        if 'up' in keys_pressed:
+            rotation += 30
+            combo += 2
+
+        if y_pos <= GROUND_Y:
+            y_pos = GROUND_Y
+            on_ground = True
+            completed_spins = abs(rotation) // 360
+            if completed_spins > 0:
+                score += int(completed_spins * 150 + combo * 10)
+            combo = 0
+            rotation = 0
+            y_velocity = 0
+
+    if on_ground and ramp_x < x_pos < ramp_x + 12:
+        y_velocity = JUMP_STRENGTH
+        on_ground = False
+
+    body.set_data([x_pos], [y_pos + 5])
+    ski.set_data([x_pos - 4, x_pos + 4], [y_pos, y_pos])
+
+    ax.set_title(f"SnowFlip Legends | Score: {score} | Combo: {combo}")
+    return body, ski, ramp
+
+ani = animation.FuncAnimation(fig, update, frames=1000, interval=30,
+blit=True) 
